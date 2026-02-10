@@ -79,31 +79,49 @@ body {
     }
 
     #question-number {
-        font-size: 12px;
+        font-size: 14px;
         /* margin-bottom: 5px; */
         
     }
 
     #question {
-        font-size: 24px;
+        font-size: 18px;
         margin-bottom: 0px;
     }
 
     #choice-container {
         margin-bottom: 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
     .choice {
         display: block;
         width: 100%;
-        padding: 15px;
+        padding: 10px;
         border-radius: 40px;
-        margin: 20px 0;
-        font-size: 18px;
+        margin: 10px 0;
+        font-size: 16px;
         cursor: pointer;
         border: 0.5px solid transparent;
         border-radius: 5px;
         background-color: #f0f0f0;
 
+    }
+
+    /* .img {
+        max-width: 100px;
+        width: 100%;
+        height: auto;
+    } */
+
+
+    img {
+        max-height: 300px;
+        width: auto;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto;
     }
 
     .choice:hover {
@@ -130,7 +148,6 @@ body {
     #submit:hover {
         background-color: #333333;
         
-
     }
 
     .results-container {
@@ -153,6 +170,42 @@ body {
         background-color: #fff58a92 ;
         padding: 20px;
         border-radius: 5px;
+    }
+
+    .read-more-card {
+        display: flex;
+        flex-direction: row;
+        cursor: pointer;
+
+    }
+
+    .read-more-card:hover {
+        background-color: #f0f0f0;
+        transform: translateY(-2px);
+        border-radius: 5px;
+        border: none;
+    }
+
+    a {
+        text-decoration: none;
+        color: #5692D1;
+        font-weight: bold;
+    }
+
+    #try-again {
+        padding: 10px 20px;
+        font-size: 18px;
+        cursor: pointer;
+        border: none;
+        border-radius: 5px;
+        background-color: #7a7a7a;
+        color: white;
+        font-weight: bold;
+    }
+
+    #try-again:hover {
+        background-color: #333333;
+        
     }
 </style>
 </head>
@@ -315,7 +368,21 @@ function processCSV(data) {
         }
     }
 
-       
+    function formatLink(links) {
+        if (!links) return '';
+        const articleMatch = links.match(/\.com([^?]+)/);
+
+        if (articleMatch) {
+            const storyTitleAndId = articleMatch[1];
+            const formattedUrl = `https://qredirect.htvapps.net/?redirectUri=${storyTitleAndId}?utm_source=HTVData`;
+            return formattedUrl;
+        }
+
+        console.log("No match found, returning original link:", links);
+        return links;
+
+    }
+
     function showFeedback(isCorrect, feedbackData) {
         const feedbackDiv = document.getElementById('feedback');
         let feedbackHTML = '';
@@ -330,53 +397,134 @@ function processCSV(data) {
             if (feedbackData.incorrectFeedback) {
                 feedbackHTML += `<p>${feedbackData.incorrectFeedback}</p>`;
             }
-            ;
         }
         
         // Add general feedback if available
         if (feedbackData.generalFeedback) {
             feedbackHTML += `<p>${feedbackData.generalFeedback}</p>`;
         }
-        
-        // Add links if available
+
         if (feedbackData.links) {
-            const linksArray = feedbackData.links.split(';').map(link => link.trim()).filter(link => link);
-            if (linksArray.length > 0) {
-                linksArray.forEach(link => {
-                    feedbackHTML += `<a href="${link}" target="_blank">Read article</a>`;
-                });
-               
+                const linksArray = feedbackData.links.split(';').map(link => link.trim()).filter(link => link);
+                if (linksArray.length > 0) {
+                    linksArray.forEach(link => {
+                        const formatted = formatLink(link);
+                        feedbackHTML += `<a href="${formatted}" target="_blank">Read article</a>`;
+                    });
+                
+                }
             }
-        }
-        
-        feedbackHTML += '</div>';
-        feedbackDiv.innerHTML = feedbackHTML;
-        feedbackDiv.style.display = 'block';
+            
+            feedbackHTML += '</div>';
+            feedbackDiv.innerHTML = feedbackHTML;
+            feedbackDiv.style.display = 'block';
+
     }
+
+
+
+    // function showResults() {
+    //     const totalQuestions = userAnswers.length;
+    //     const correctCount = userAnswers.filter(answer => answer.isCorrect).length;
+    //     const score = ((correctCount / totalQuestions) * 100).toFixed(1);
+        
+    //     // Hide quiz container
+    //     document.querySelector('.quiz-container').style.display = 'none';
+        
+    //     // Show results
+    //     const resultsDiv = document.getElementById('results');
+    //     let resultsHTML = `
+    //         <h2>Your score</h2>
+    //         <div id="results-chart" style="text-align: center; margin: 40px auto;"></div>
+    //     `;
+        
+    //     resultsHTML += `</div>`;
+    //     resultsDiv.innerHTML = resultsHTML;
+
+    //     createResultsChart(correctCount, totalQuestions);
+    // }
 
     function showResults() {
-        const totalQuestions = userAnswers.length;
-        const correctCount = userAnswers.filter(answer => answer.isCorrect).length;
-        const score = ((correctCount / totalQuestions) * 100).toFixed(1);
+    const totalQuestions = userAnswers.length;
+    const correctCount = userAnswers.filter(answer => answer.isCorrect).length;
+    const score = ((correctCount / totalQuestions) * 100).toFixed(1);
+    
+    // Hide quiz container
+    document.querySelector('.quiz-container').style.display = 'none';
+    
+    // Collect all unique links from the quiz
+    const allLinks = [];
+    data.forEach(row => {
+        if (row['Links']) {
+            const linksArray = row['Links'].split(';').map(link => link.trim()).filter(link => link);
+            linksArray.forEach(link => {
+                if (!allLinks.includes(link)) {
+                    allLinks.push(link);
+                }
+            });
+        }
+    });
+    
+    // Show results
+    const resultsDiv = document.getElementById('results');
+    let resultsHTML = `
+        <h2>Your score</h2>
+        <div id="results-chart" style="text-align: center; margin: 40px auto;"></div>
         
-        // Hide quiz container
-        document.querySelector('.quiz-container').style.display = 'none';
-        
-        // Show results
-        const resultsDiv = document.getElementById('results');
-        let resultsHTML = `
-            <h2>Your score</h2>
-            <div id="results-chart" style="text-align: center; margin: 40px auto;"></div>
-            <p>You got %% higher than #% of the people who have taken this quiz.</p>
-
+        <div style="margin-top: 30px;">
+            <button id="try-again">Try again</button>
+        </div>
+    `;
+    
+    // Add "Read more" section if there are links
+    if (allLinks.length > 0) {
+        resultsHTML += `
+            <div style="margin-top: 40px; text-align: left;">
+                <h3>Read more</h3>
+                <div id="read-more-container"></div>
+            </div>
         `;
-        
-        resultsHTML += `</div>`;
-        resultsDiv.innerHTML = resultsHTML;
-
-        createResultsChart(correctCount, totalQuestions);
     }
+    
+    resultsHTML += `</div>`;
+    resultsDiv.innerHTML = resultsHTML;
 
+    createResultsChart(correctCount, totalQuestions);
+    
+    // Fetch thumbnails for each link
+    if (allLinks.length > 0) {
+        const readMoreContainer = document.getElementById('read-more-container');
+        
+        allLinks.forEach(async (link) => {
+            const formatted = formatLink(link);
+            const title = link.split('/article/')[1]?.split('/')[0]?.replace(/-/g, ' ') || 'Read article';
+            
+            // Create placeholder card
+            const cardDiv = document.createElement('a');
+            cardDiv.href = formatted;
+            cardDiv.target = '_blank';
+            cardDiv.style.cssText = 'text-decoration: none; color: inherit;';
+            
+            cardDiv.innerHTML = `
+                <div class="read-more-card">   
+                    <div style="padding: 15px; flex: 1;">
+                        <p style="margin: 0; font-weight: bold; color: #333; text-transform: capitalize;">${title}</p>
+                        <p style="margin: 5px 0 0 0; font-size: 14px; color: #5692D1;">wjcl.com</p>
+                    </div>
+                </div>
+            `;
+            
+            readMoreContainer.appendChild(cardDiv);
+            
+        
+        });
+    }
+    
+    // Add event listener for "Try again" button
+    document.getElementById('try-again').addEventListener('click', function() {
+        location.reload();
+    });
+}
     function createResultsChart(correctCount, totalQuestions) {
     const percentage = (correctCount / totalQuestions) * 100;
     
@@ -439,22 +587,6 @@ function processCSV(data) {
         .style('font-size', '16px')
         .style('fill', '#757575')
         .text('out of ' + totalQuestions);
-
-    
-    // Bottom text - percentage
-    // svg.append('text')
-    //     .attr('text-anchor', 'middle')
-    //     .attr('dy', `100px`)
-    //     .style('font-size', '18px')
-    //     .style('fill', '#757575')
-    //     .text(`You scored higher than #% of the people who have taken this quiz.`);
-    
-    // svg.append('text')
-    //     .attr('text-anchor', 'middle')
-    //     .attr('dy', `60px`)
-    //     .style('font-size', '18px')
-    //     .style('fill', '#757575')
-    //     .text('Congratulations!');
 }
 
     // Submit button handler
@@ -495,7 +627,7 @@ function processCSV(data) {
             incorrectFeedback: currentRow['Incorrect Feedback'],
             generalFeedback: currentRow['General Feedback'],
             links: currentRow['Links']
-        }, selectedAnswers);
+        });
 
         // Store the answer
         userAnswers.push({
@@ -544,270 +676,6 @@ function processCSV(data) {
 }
 </script>
 
-<!-- <script>
-
-    const sheetURL = 'https://docs.google.com/spreadsheets/d/1jTgQLInw_0ugCykWYYxPiv47eyo528UTXyH1-Lg6hcI/export?format=csv&gid=0';
-    
-    
-    d3.csv(sheetURL).then(function(data) {
-        console.log(data); 
-        processCSV(data);
-    });
-    
-    function processCSV(data) {
-        let currentQuestionIndex = 0;
-        let userAnswers = [];
-        
-        function displayQuestion(index) {
-            if (index >= data.length) {
-                document.getElementById('question').innerHTML = '<h2>Quiz Complete!</h2>';
-                document.getElementById('choice-container').innerHTML = '';
-                document.getElementById('submit').style.display = 'none';
-                document.getElementById('feedback').style.display = 'none';
-                return;
-            }
-        
-            const row = data[index];
-            const questionText = row['Question Text'];
-            const questionType = row['Question Type'];
-            const imageUrl = row['Image URL'];
-            const correctAnswer = row['Correct Answer'];
-            const correctFeedback = row['Correct Feedback'];
-            const incorrectFeedback = row['Incorrect Feedback'];
-            const generalFeedback = row['General Feedback'];
-            const links = row['Links'];
-    
-            const choices = [];
-            for (let key in row) {
-                if (key.startsWith('Choice ') && row[key] !== '') {
-                    choices.push({
-                        letter: key.replace('Choice ', ''),
-                        text: row[key]
-                    });
-                }
-            }
-    
-            loadQuestion({
-                questionText: questionText,
-                questionType: questionType,
-                imageUrl: imageUrl,
-                choices: choices,
-                correctAnswer: correctAnswer,
-                correctFeedback: correctFeedback,
-                incorrectFeedback: incorrectFeedback,
-                generalFeedback: generalFeedback,
-                links: links,
-                questionNumber: index + 1,
-                totalQuestions: data.length
-            });
-        }
-    
-        function loadQuestion(questionData) {
-            document.getElementById('question-number').innerText = `Question ${questionData.questionNumber} of ${questionData.totalQuestions}`;
-    
-            let questionHTML = `<h2>${questionData.questionText}</h2>`;
-            if (questionData.imageUrl && questionData.imageUrl !== '') {
-                questionHTML += `<img src="${questionData.imageUrl}" alt="Question image" style="max-width: 100%; margin-top: 10px;">`;
-            }
-            document.getElementById('question').innerHTML = questionHTML;
-    
-            const choiceContainer = document.getElementById('choice-container');
-            choiceContainer.innerHTML = '';
-    
-            questionData.choices.forEach(choice => {
-                const button = document.createElement('button');
-                button.className = 'choice';
-                button.setAttribute('data-choice', choice.text);
-                button.innerText = choice.text;
-                
-                // Add click handler
-                button.addEventListener('click', function() {
-                    document.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
-                    this.classList.add('selected');
-                });
-                
-                choiceContainer.appendChild(button);
-            });
-    
-            // Clear feedback when loading new question
-            document.getElementById('feedback').innerHTML = '';
-            document.getElementById('feedback').style.display = 'none';
-            
-            // Re-enable submit button and choices
-            document.getElementById('submit').disabled = false;
-            document.getElementById('submit').innerText = 'Submit';
-            document.querySelectorAll('.choice').forEach(btn => btn.disabled = false);
-        }
-    
-        function checkAnswer(selectedChoice, correctAnswer) {
-            // Normalize strings: trim whitespace and make case-insensitive comparison
-            const normalizedSelected = selectedChoice.trim().toLowerCase();
-            const normalizedCorrect = correctAnswer.trim().toLowerCase();
-            
-            console.log("Selected:", selectedChoice, "Correct:", correctAnswer);
-            
-            // Handle multiple correct answers (for checkbox questions)
-            if (normalizedCorrect.includes(';')) {
-                const correctAnswers = normalizedCorrect.split(';').map(ans => ans.trim());
-                const isCorrect = correctAnswers.includes(normalizedSelected);
-                console.log("Is Correct (multiple answers):", isCorrect);
-                return isCorrect;
-            }
-            
-            const isCorrect = normalizedSelected === normalizedCorrect;
-            console.log("Is Correct:", isCorrect);
-            return isCorrect;
-        }
-    
-        function showFeedback(isCorrect, feedbackData) {
-            const feedbackDiv = document.getElementById('feedback');
-            let feedbackHTML = '';
-            
-            if (isCorrect) {
-                feedbackHTML = '<div class="feedback-correct"><strong>✓ Correct!</strong>';
-                if (feedbackData.correctFeedback) {
-                    feedbackHTML += `<p>${feedbackData.correctFeedback}</p>`;
-                }
-            } else {
-                feedbackHTML += `<p>The correct answer is: <strong>${feedbackData.correctAnswer}</strong></p>`
-                if (feedbackData.incorrectFeedback) {
-                    feedbackHTML += `<p>${feedbackData.incorrectFeedback}</p>`;
-                }
-                ;
-            }
-            
-            // Add general feedback if available
-            if (feedbackData.generalFeedback) {
-                feedbackHTML += `<p>${feedbackData.generalFeedback}</p>`;
-            }
-            
-            // Add links if available
-            if (feedbackData.links) {
-                const linksArray = feedbackData.links.split(';').map(link => link.trim()).filter(link => link);
-                if (linksArray.length > 0) {
-                    linksArray.forEach(link => {
-                        feedbackHTML += `<a href="${link}" target="_blank">Read article</a>`;
-                    });
-                   
-                }
-            }
-            
-            feedbackHTML += '</div>';
-            feedbackDiv.innerHTML = feedbackHTML;
-            feedbackDiv.style.display = 'block';
-        }
-    
-        function showResults() {
-            const totalQuestions = userAnswers.length;
-            const correctCount = userAnswers.filter(answer => answer.isCorrect).length;
-            const score = ((correctCount / totalQuestions) * 100).toFixed(1);
-            
-            // Hide quiz container
-            document.querySelector('.quiz-container').style.display = 'none';
-            
-            // Show results
-            const resultsDiv = document.getElementById('results');
-            let resultsHTML = `
-                <h2>You got ${correctCount} out of ${totalQuestions} correct.</h2>
-                
-                <div class="results-detail">
-            `;
-            
-            userAnswers.forEach(answer => {
-                const statusClass = answer.isCorrect ? 'correct' : 'incorrect';
-                const statusText = answer.isCorrect ? '✓' : '✗';
-                
-                resultsHTML += `
-                    <div class="result-item ${statusClass}">
-                        <p><strong>${statusText} Question ${answer.questionNumber}:</strong> ${answer.question}</p>
-                        <p>Your answer: ${answer.selected}</p>
-                        ${!answer.isCorrect ? `<p>Correct answer: ${answer.correct}</p>` : ''}
-                    </div>
-                `;
-            });
-            
-            resultsHTML += `</div>`;
-            resultsDiv.innerHTML = resultsHTML;
-        }
-    
-        // Submit button handler
-        document.getElementById('submit').addEventListener('click', function() {
-            const submitBtn = document.getElementById('submit');
-            
-            // If button says "Next", move to next question
-            if (submitBtn.innerText === 'Next') {
-                currentQuestionIndex++;
-                if (currentQuestionIndex >= data.length) {
-                    showResults();
-                } else {
-                    displayQuestion(currentQuestionIndex);
-                }
-                return;
-            }
-            
-            // Otherwise, check the answer
-            const selected = document.querySelector('.choice.selected');
-    
-            if (!selected) {
-                alert('Please select an answer before continuing.');
-                return;
-            }
-    
-            const selectedAnswer = selected.getAttribute('data-choice');
-            const currentRow = data[currentQuestionIndex];
-            const correctAnswer = currentRow['Correct Answer'];
-    
-            const isCorrect = checkAnswer(selectedAnswer, correctAnswer);
-    
-            // Show feedback
-            showFeedback(isCorrect, {
-                correctAnswer: correctAnswer,
-                correctFeedback: currentRow['Correct Feedback'],
-                incorrectFeedback: currentRow['Incorrect Feedback'],
-                generalFeedback: currentRow['General Feedback'],
-                links: currentRow['Links']
-            });
-    
-            // Store the answer
-            userAnswers.push({
-                questionNumber: currentQuestionIndex + 1,
-                question: currentRow['Question Text'],
-                selected: selectedAnswer,
-                correct: correctAnswer,
-                isCorrect: isCorrect
-            });
-    
-            // Disable all choices after submission
-            document.querySelectorAll('.choice').forEach(btn => {
-            
-            btn.disabled = true
-            }
-             );
-    
-            // Change button color of correct answer
-            document.querySelectorAll('.choice').forEach(btn => {
-                if (btn.getAttribute('data-choice').trim().toLowerCase() === correctAnswer.trim().toLowerCase()) {
-                btn.style.backgroundColor = '#82B343'; // Green color for correct answer
-                btn.style.color = 'white';
-                btn.style.fontWeight = 'bold';
-                }
-            });
-    
-            // Change button color of incorrect answer
-            if (!isCorrect) {
-                selected.style.backgroundColor = '#E74C3C'; // Red color for incorrect answer
-                selected.style.color = 'white';
-                selected.style.fontWeight = 'bold';
-            }
-            
-            // Change button to "Next"
-            submitBtn.innerText = 'Next';
-        });
-    
-        // Start with first question
-        displayQuestion(currentQuestionIndex);
-    }
-</script> -->
 
 
 
